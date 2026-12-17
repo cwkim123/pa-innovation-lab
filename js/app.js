@@ -131,7 +131,7 @@ function renderHome() {
   return `
     <section class="launch-hero">
       <div class="wrap launch-hero-inner">
-        <h1>학생의 상상,<br>행정의 혁신.</h1>
+        <h1>학생의 상상, 행정의 혁신.</h1>
         <p>8개 베타 서비스 · 바로 이용하거나 제안하세요</p>
         <div class="btn-row">
           <a class="solid" href="#/services">행정서비스</a>
