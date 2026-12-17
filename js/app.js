@@ -1,4 +1,4 @@
-const state = { data: null };
+const state = { data: null, homeTimer: null, homeCleanup: null };
 
 const STATUS = {
   beta: { label: "베타테스트", help: "이용자 의견을 수렴하고 검증하는 단계" },
@@ -80,6 +80,7 @@ function setCurrentNav(route) {
       ((route.name === "services" || route.name === "project") && hash === "#/services") ||
       (route.name === "propose" && hash === "#/propose") ||
       (route.name === "archive" && hash === "#/archive") ||
+      (route.name === "about" && hash === "#/about") ||
       (route.name === "plan" && hash === "#/plan");
     if (current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -90,85 +91,122 @@ function parseRoute() {
   const raw = (location.hash || "#/").replace(/^#/, "");
   const parts = raw.split("/").filter(Boolean);
   if (parts[0] === "projects" && parts[1]) return { name: "project", id: parts[1] };
-  if (parts[0] === "services") return { name: "services" };
+  if (parts[0] === "services") return { name: "services", domainId: parts[1] || null };
   if (parts[0] === "propose") return { name: "propose" };
   if (parts[0] === "archive") return { name: "archive" };
+  if (parts[0] === "about") return { name: "about" };
   if (parts[0] === "plan" || parts[0] === "principles" || parts[0] === "next") return { name: "plan" };
   return { name: "home" };
 }
 
 function renderHome() {
-  const { lab, domains, projects } = state.data;
-  const tiles = domains.map((domain) => `
-    <a class="need-tile" href="#/services">
-      <strong>${escapeHtml(domain.name)}</strong>
-      <span>${escapeHtml(domain.hint)}</span>
-    </a>
+  const { domains, projects } = state.data;
+  const panels = domains.map((domain, index) => {
+    const brands = projects
+      .filter((project) => project.domain === domain.id)
+      .map((project) => project.brand)
+      .join(" · ");
+    return `
+      <a class="domain-panel" href="#/services/${escapeHtml(domain.id)}" style="--i:${index}">
+        <strong>${escapeHtml(domain.name)}</strong>
+        <span class="hint">${escapeHtml(domain.hint)}</span>
+        <span class="domain-brands">${escapeHtml(brands)}</span>
+      </a>
+    `;
+  }).join("");
+  const chips = projects.map((project, index) => `
+    <article class="launch-chip${index === 0 ? " is-live" : ""}">
+      <span class="num">${escapeHtml(project.id)}</span>
+      <div>
+        <strong>${escapeHtml(project.brand)}</strong>
+        <p>${escapeHtml(project.function)}</p>
+      </div>
+      <div class="chip-actions">
+        <a class="open-live" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">바로 이용</a>
+        <a href="#/projects/${project.id}">소개</a>
+      </div>
+    </article>
   `).join("");
 
   return `
-    <section class="hero wrap">
-      <p class="kicker">${escapeHtml(lab.org)}</p>
-      <p class="eyebrow">STUDENT-CENTERED ADMINISTRATION</p>
-      <h1>당신의 대학생활,<br>더 나은 행정으로.</h1>
-      <p class="lede">학생이 만들고 함께 발전시키는 교육행정 서비스입니다. ${escapeHtml(lab.vision)}</p>
-      <p class="aka">${escapeHtml(lab.stage)} · ${escapeHtml(lab.cohort)}</p>
-    </section>
-    <section class="wrap">
-      <h2 class="section-title">어떤 도움이 필요하신가요?</h2>
-      <div class="need-grid">${tiles}</div>
-    </section>
-    <section class="cta-band wrap">
-      <p class="cta-copy">여러분의 목소리가 학과를 변화시킵니다. 새로운 행정서비스를 제안하고 개선에 참여하세요.</p>
-      <div class="btn-row">
-        <a class="solid" href="#/services">행정서비스</a>
-        <a class="ghost" href="#/propose">혁신 제안</a>
-        <a class="ghost" href="#/archive">프로젝트 아카이브</a>
+    <section class="launch-hero">
+      <div class="wrap launch-hero-inner">
+        <h1>지금 필요한 행정이 있나요?</h1>
+        <p>8개 베타 서비스 · 바로 이용하거나 제안하세요</p>
+        <div class="btn-row">
+          <a class="solid" href="#/services">행정서비스</a>
+          <a class="ghost" href="#/propose">혁신 제안</a>
+        </div>
       </div>
+    </section>
+    <section class="wrap launch-body">
+      <h2 class="section-title">어떤 도움이 필요하신가요?</h2>
+      <div class="domain-panels">${panels}</div>
+      <h2 class="section-title strip-title">8개 서비스</h2>
+      <div class="service-strip" id="service-strip">${chips}</div>
+    </section>
+  `;
+}
+
+function renderAbout() {
+  const { lab } = state.data;
+  document.title = "소개 · PA Innovation Lab";
+  return `
+    <section class="page wrap prose">
+      <p class="kicker">${escapeHtml(lab.org)}</p>
+      <h1>${escapeHtml(lab.vision)}</h1>
+      <p>학생이 만들고 함께 발전시키는 교육행정 서비스입니다. PA Innovation Lab은 8개 조 프로그램을 모아 두는 홈페이지가 아니라, 학생이 교육행정의 수요자·설계자·혁신 주체로 참여하는 학과 플랫폼입니다.</p>
+      <p class="aka">${escapeHtml(lab.stage)} · ${escapeHtml(lab.cohort)}</p>
+      <p>${escapeHtml(lab.archiveNote)}</p>
     </section>
     <section class="wrap identities">
       <article><strong>Student Service Hub</strong><p>학생에게 필요한 맞춤형 교육행정서비스</p></article>
       <article><strong>Living Policy Lab</strong><p>학과행정 문제를 발견하고 해결하는 정책실험실</p></article>
       <article><strong>Knowledge Archive</strong><p>프로젝트 성과를 축적하는 학과 지식자산</p></article>
     </section>
-    <section class="wrap">
-      <div class="domain-head">
-        <h2>8개 행정서비스</h2>
-        <p>피실무프로젝트 시제품입니다. 학과 공식 서비스와 구분하여 베타테스트로 표시합니다.</p>
+    <section class="page wrap" style="padding-top:8px;">
+      <div class="btn-row">
+        <a class="solid" href="#/services">행정서비스</a>
+        <a class="ghost" href="#/plan">구축계획</a>
       </div>
-      ${domains.map((domain) => `
-        <div class="domain">
-          <div class="domain-head">
-            <h2>${escapeHtml(domain.name)}</h2>
-            <p>${escapeHtml(domain.summary)}</p>
-          </div>
-          <div class="grid">${projects.filter((p) => p.domain === domain.id).map(serviceCard).join("")}</div>
-        </div>
-      `).join("")}
     </section>
   `;
 }
 
-function renderServices() {
+function renderServices(domainId) {
   const { domains, projects } = state.data;
-  document.title = "행정서비스 · PA Innovation Lab";
-  const sections = domains.map((domain) => {
+  const selected = domainId ? domains.find((domain) => domain.id === domainId) : null;
+  const shown = selected ? [selected] : domains;
+  document.title = selected
+    ? `${selected.name} · 행정서비스 · PA Innovation Lab`
+    : "행정서비스 · PA Innovation Lab";
+  const crumbs = selected
+    ? `<p class="crumbs"><a href="#/services">전체 행정서비스</a> · ${escapeHtml(selected.name)}</p>`
+    : "";
+  const heading = selected ? selected.name : "학생중심 행정서비스";
+  const lede = selected
+    ? selected.summary
+    : "8개 서비스는 각 조가 독립 배포한 웹앱으로 연결됩니다. 공통 로그인과 공통 데이터베이스는 이번 단계에 포함하지 않습니다.";
+  const sections = shown.map((domain) => {
     const cards = projects.filter((p) => p.domain === domain.id).map(serviceCard).join("");
-    return `
-      <section class="domain" id="${escapeHtml(domain.id)}">
+    const head = selected ? "" : `
         <div class="domain-head">
           <h2>${escapeHtml(domain.name)}</h2>
           <p>${escapeHtml(domain.summary)}</p>
-        </div>
+        </div>`;
+    return `
+      <section class="domain" id="${escapeHtml(domain.id)}">
+        ${head}
         <div class="grid">${cards}</div>
       </section>
     `;
   }).join("");
   return `
     <section class="page wrap">
+      ${crumbs}
       <p class="kicker">Student services</p>
-      <h1>학생중심 행정서비스</h1>
-      <p class="lede">8개 서비스는 각 조가 독립 배포한 웹앱으로 연결됩니다. 공통 로그인과 공통 데이터베이스는 이번 단계에 포함하지 않습니다.</p>
+      <h1>${escapeHtml(heading)}</h1>
+      <p class="lede">${escapeHtml(lede)}</p>
       ${sections}
     </section>
   `;
@@ -324,6 +362,52 @@ function renderPropose() {
   `;
 }
 
+function stopHomeSpotlight() {
+  if (state.homeTimer) {
+    clearInterval(state.homeTimer);
+    state.homeTimer = null;
+  }
+  if (state.homeCleanup) {
+    state.homeCleanup();
+    state.homeCleanup = null;
+  }
+}
+
+function bindHome() {
+  stopHomeSpotlight();
+  const strip = document.getElementById("service-strip");
+  if (!strip) return;
+  const chips = [...strip.querySelectorAll(".launch-chip")];
+  if (!chips.length) return;
+  chips.forEach((chip, index) => chip.classList.toggle("is-live", index === 0));
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  let index = 0;
+  let paused = false;
+  const tick = () => {
+    if (paused) return;
+    chips[index].classList.remove("is-live");
+    index = (index + 1) % chips.length;
+    chips[index].classList.add("is-live");
+  };
+  state.homeTimer = setInterval(tick, 3000);
+  const pause = () => { paused = true; };
+  const resume = () => { paused = false; };
+  const onFocusOut = (event) => {
+    if (!strip.contains(event.relatedTarget)) resume();
+  };
+  strip.addEventListener("mouseenter", pause);
+  strip.addEventListener("mouseleave", resume);
+  strip.addEventListener("focusin", pause);
+  strip.addEventListener("focusout", onFocusOut);
+  state.homeCleanup = () => {
+    strip.removeEventListener("mouseenter", pause);
+    strip.removeEventListener("mouseleave", resume);
+    strip.removeEventListener("focusin", pause);
+    strip.removeEventListener("focusout", onFocusOut);
+  };
+}
+
 function bindPropose() {
   const form = document.getElementById("propose-form");
   if (!form) return;
@@ -378,20 +462,22 @@ function renderPlan() {
 function render() {
   const route = parseRoute();
   const app = document.getElementById("app");
+  stopHomeSpotlight();
   setCurrentNav(route);
   const views = {
     home: renderHome,
-    services: renderServices,
+    services: () => renderServices(route.domainId),
     project: () => renderProject(route.id),
     propose: renderPropose,
     archive: renderArchive,
+    about: renderAbout,
     plan: renderPlan
   };
-  const titles = {
-    home: "PA Innovation Lab · 학생중심 교육행정 혁신 플랫폼"
-  };
-  if (route.name === "home") document.title = titles.home;
+  if (route.name === "home") {
+    document.title = "PA Innovation Lab · 학생중심 교육행정 혁신 플랫폼";
+  }
   app.innerHTML = (views[route.name] || renderHome)();
+  if (route.name === "home") bindHome();
   if (route.name === "propose") bindPropose();
   window.scrollTo(0, 0);
 }
